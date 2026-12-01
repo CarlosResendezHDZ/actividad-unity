@@ -1,0 +1,38 @@
+name: Publicar en itch.io
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v5
+
+      - name: Verificar compilacion Web
+        run: |
+          test -f Builds/Web/index.html
+          echo "Compilacion Web encontrada"
+
+      - name: Instalar Butler
+        run: |
+          curl -fL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
+          unzip -o butler.zip -d butler
+          chmod +x butler/butler
+          echo "$PWD/butler" >> "$GITHUB_PATH"
+
+      - name: Publicar videojuego en itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_USER: ${{ vars.ITCH_USER }}
+          ITCH_GAME: ${{ vars.ITCH_GAME }}
+        run: |
+          butler push Builds/Web "$ITCH_USER/$ITCH_GAME:html5" --userversion "1.0.${{ github.run_number }}"
